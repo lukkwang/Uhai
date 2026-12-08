@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">Uhai</string>
+
+    <!-- button -->
+    <string name="btn_close">Close</string>
+    <string name="btn_take_photo">Take photo</string>
+    <string name="btn_object_detection">AI object detection</string>
+
+    <!-- grid -->
+    <string name="grid_header_object">Object detection</string>
+    <string name="grid_header_count">Count</string>
+    <string name="grid_no_object_found">No objects found</string>
+
+    <!-- dialog -->
+    <string name="dialog_object_detect_possible_guide_desc">Only the 80 objects listed below can be detected.</string>
+
+    <!-- permission -->
+    <string name="permission_camera">Camera permission is required.</string>
+
+    <!-- error -->
+    <string name="error_camera_phpto_capture">An error occurred while taking a photo.</string>
+    <string name="error_object_detect">An error occurred while detecting objects.</string>
+</resources>

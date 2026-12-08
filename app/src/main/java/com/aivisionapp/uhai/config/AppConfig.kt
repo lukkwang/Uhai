@@ -1,0 +1,16 @@
+package com.aivisionapp.uhai.config
+
+import androidx.compose.ui.graphics.Color
+
+object AppConfig {
+    // camera
+    const val CAMERA_CAPTURE_SIZE_X = 1080
+    const val CAMERA_CAPTURE_SIZE_Y = 1080
+    const val jpegQuality = 90
+
+    // object detection box
+    val BOUNDING_BOX_COLOR = Color.Red
+    const val BOUNDING_BOX_STROKE_WIDTH = 3f
+}
+
+
