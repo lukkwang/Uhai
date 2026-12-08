@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.aivisionapp.uhai.ui.UhaiViewModel
 import com.aivisionapp.uhai.ui.theme.UhaiTheme
 
 class MainActivity : ComponentActivity() {
@@ -24,7 +26,7 @@ class MainActivity : ComponentActivity() {
                 Surface(
                     modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background
                 ) {
-                    UhaiApp(viewModel(factory = KituViewModel.Factory))
+                    UhaiApp(viewModel(factory = UhaiViewModel.Factory))
                 }
             }
         }
