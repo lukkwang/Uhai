@@ -69,4 +69,12 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:${cameraxVersion}")
     implementation("androidx.camera.viewfinder:viewfinder-compose:${cameraxVersion}")
     implementation("androidx.camera:camera-compose:1.6.2")
+
+    // Retrofit (HTTP)
+    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    // Kotlinx Serialization JSON
+    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    // OkHttp Logging Interceptor for network request/respose log
+    //implementation("com.squareup.okhttp3:logging-interceptor:5.5.0")
 }

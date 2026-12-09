@@ -23,11 +23,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             UhaiTheme {
-                Surface(
-                    modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background
-                ) {
-                    UhaiApp(viewModel(factory = UhaiViewModel.Factory))
-                }
+                UhaiApp(viewModel(factory = UhaiViewModel.Factory))
             }
         }
     }

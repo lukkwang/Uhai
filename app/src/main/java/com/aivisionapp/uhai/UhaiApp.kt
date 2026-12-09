@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -80,7 +81,8 @@ import com.aivisionapp.uhai.ui.theme.UhaiTheme
 import com.aivisionapp.uhai.utils.getCurrentAppLanguage
 import com.aivisionapp.uhai.utils.rememberCameraPermissionState
 import kotlinx.coroutines.launch
-
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBar
 
 
 @Composable
@@ -89,20 +91,66 @@ fun UhaiApp(
 ) {
     val uiState by uhaiViewModel.uiState.collectAsState()
 
-    UhaiAppLayout(
-        uiState,
+    UhaiAppContent(
+        uiState = uiState,
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
-        onRunDetection = {  },
+        onRunDetection = { },
         onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
         onErrorPopClose = { bitMap: Bitmap? ->
-            if (bitMap != null)
+            if (bitMap != null) {
                 uhaiViewModel.setCapturedState(bitMap)
-            else
+            } else {
                 uhaiViewModel.resetToPreview()
+            }
         }
     )
+}
+
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun UhaiAppContent(
+    uiState: CameraUiState,
+    onImageCapturing: () -> Unit = {},
+    onImageCaptured: (Bitmap) -> Unit = {},
+    onResetClick: () -> Unit = {},
+    onRunDetection: () -> Unit = {},
+    onErrorCameraPhotoCapture: () -> Unit = {},
+    onErrorPopClose: (Bitmap?) -> Unit = {}
+) {
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = { Text("Uhai") },
+                actions = {
+                    IconButton(onClick = {  }) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "환경설정"
+                        )
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+
+        UhaiAppLayout(
+            uiState = uiState,
+            onImageCapturing = onImageCapturing,
+            onImageCaptured = onImageCaptured,
+            onResetClick = onResetClick,
+            onRunDetection = onRunDetection,
+            onErrorCameraPhotoCapture = onErrorCameraPhotoCapture,
+            onErrorPopClose = onErrorPopClose,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                //.padding(16.dp)
+        )
+    }
 }
 
 
@@ -121,13 +169,13 @@ fun UhaiAppLayout(
     var showObjectDetectPossibleGuidePopupFlag by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxSize()) {
-        Column(modifier = modifier)
+        Column(modifier = Modifier.fillMaxSize())
         {
             // camera
             Box(
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxWidth()
-                    .aspectRatio(3f / 4f)  // 4:3 ratio
+                    .height(400.dp)
                     .background(Color.DarkGray)
             ) {
                 // check Permissions ans preview
@@ -148,12 +196,12 @@ fun UhaiAppLayout(
 
             // toolbar
             Row(
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp)
                     .background(Color.LightGray),
-                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceAround,
-                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+                horizontalArrangement = Arrangement.SpaceAround,
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 toolBarArea(
                     uiState,
@@ -170,7 +218,7 @@ fun UhaiAppLayout(
             gridArea(
                 uiState,
                 onOpenObjectGuide = { showObjectDetectPossibleGuidePopupFlag = true },
-                modifier = modifier
+                modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)  // occpy all remain area
                     .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -439,6 +487,7 @@ fun gridArea(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(scrollState)
                     .padding(1.dp)
                     .navigationBarsPadding(),
@@ -496,18 +545,12 @@ fun gridArea(
 
 
 
-@Preview(showBackground = true)
+@Preview(showBackground = true, showSystemUi = true)
 @Composable
-fun UhaiAppLayoutPreview() {
+fun UhaiAppPreview() {
     UhaiTheme {
-        UhaiAppLayout(
-            CameraUiState.Preview,
-            onImageCapturing = {},
-            onImageCaptured = {},
-            onResetClick = {},
-            onRunDetection = {},
-            onErrorCameraPhotoCapture = {},
-            onErrorPopClose = {}
+        UhaiAppContent(
+            uiState = CameraUiState.Preview
         )
     }
 }
