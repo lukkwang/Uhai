@@ -13,7 +13,7 @@ interface AppContainer
 
 
 class DefaultAppContainer : AppContainer {
-    private val baseUrl = "https://"
+    private val baseUrl = "https://www.google.com/"
 
     private val retrofit: Retrofit = Retrofit.Builder()
         .addConverterFactory(Json.asConverterFactory("application/json".toMediaType()))

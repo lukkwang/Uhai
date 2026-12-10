@@ -53,7 +53,7 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
-    implementation("androidx.compose.material:material-icons-extended:<version>")
+    implementation("androidx.compose.material:material-icons-extended")
 
     implementation("androidx.core:core-splashscreen:1.0.1")
 
@@ -71,10 +71,16 @@ dependencies {
     implementation("androidx.camera:camera-compose:1.6.2")
 
     // Retrofit (HTTP)
-    implementation("com.squareup.retrofit2:retrofit:3.0.0")
+    implementation("com.squareup.retrofit2:retrofit:2.11.0")
+    // Retrofit (OkhttpCllient)
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // Kotlinx Serialization JSON
-    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:3.0.0")
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+    implementation("com.squareup.retrofit2:converter-kotlinx-serialization:2.11.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.7.3")
     // OkHttp Logging Interceptor for network request/respose log
-    //implementation("com.squareup.okhttp3:logging-interceptor:5.5.0")
+    // implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
+
+    // datastore (for settings)
+    implementation("androidx.datastore:datastore-preferences:1.3.0")
 }

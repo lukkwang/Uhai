@@ -2,6 +2,7 @@ package com.aivisionapp.uhai.ui
 
 import android.graphics.Bitmap
 import android.util.Log
+import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
@@ -10,10 +11,15 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aivisionapp.uhai.UhaiApplication
 import com.aivisionapp.uhai.R
+import com.aivisionapp.uhai.data.local.AppSettingsUiState
+import com.aivisionapp.uhai.data.local.SettingsDataStore
+import com.aivisionapp.uhai.data.local.SettingsKeys
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
 
 
 sealed interface CameraUiState {
@@ -35,57 +41,75 @@ sealed interface CameraUiState {
 }
 
 
-class UhaiViewModel : ViewModel()
+class UhaiViewModel(private val settingsDataStore: SettingsDataStore) : ViewModel()
 {
-    private val _uiState = MutableStateFlow<com.aivisionapp.uhai.ui.CameraUiState>(com.aivisionapp.uhai.ui.CameraUiState.Preview)
-    val uiState: StateFlow<com.aivisionapp.uhai.ui.CameraUiState> = _uiState.asStateFlow()
+    private val _cameraUiState = MutableStateFlow<com.aivisionapp.uhai.ui.CameraUiState>(com.aivisionapp.uhai.ui.CameraUiState.Preview)
+    val cameraUiState: StateFlow<com.aivisionapp.uhai.ui.CameraUiState> = _cameraUiState.asStateFlow()
 
+    val settingsUiState: StateFlow<AppSettingsUiState> =
+        settingsDataStore.settingsFlow.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = AppSettingsUiState()
+        )
 
+    // ########## camera ##########
     fun setCapturingState() {
-        _uiState.value = com.aivisionapp.uhai.ui.CameraUiState.Capturing
+        _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Capturing
     }
 
     // Called when an image is successfully captured and loaded into memory
     fun setCapturedState(bitmap: Bitmap) {
-        _uiState.value = com.aivisionapp.uhai.ui.CameraUiState.Captured(bitmap)
+        _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Captured(bitmap)
     }
 
     // Called when the delete/retake button is pressed to return to preview mode
     fun resetToPreview() {
-        _uiState.value = com.aivisionapp.uhai.ui.CameraUiState.Preview
+        _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Preview
     }
 
     fun setErrorState(bitmap: Bitmap?) {
-        _uiState.value = com.aivisionapp.uhai.ui.CameraUiState.Error(
+        _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Error(
             bitmap = bitmap,
             messageResId = if (bitmap != null) R.string.error_object_detect else R.string.error_camera_phpto_capture
         )
     }
 
+    // ########## settings ##########
+    fun setGeminiApiKey(geminiApiKey: String) {
+        updateSetting(SettingsKeys.GEMINI_API_KEY, geminiApiKey)
+    }
+
+    private fun <T> updateSetting(key: Preferences.Key<T>, value: T) {
+        viewModelScope.launch {
+            settingsDataStore.saveSetting(key, value)
+        }
+    }
+
 
 //    fun setErrorToPrevState(bitmap: Bitmap) {
 //        if (bitmap != null)
-//            _uiState.value = CameraUiState.Captured(bitmap)
+//            _cameraUiState.value = CameraUiState.Captured(bitmap)
 //        else
-//            _uiState.value = CameraUiState.Preview
+//            _cameraUiState.value = CameraUiState.Preview
 //    }
 
 
     // when user click the AI object detection button
 //    fun runObjectDetection() {
-//        val currentState = _uiState.value
+//        val currentState = _cameraUiState.value
 //
 //        if (currentState !is com.aivisionapp.kitu.ui.CameraUiState.Captured) return
 //
 //        val currentBitmap = currentState.bitmap
 //
-//        _uiState.value = com.aivisionapp.kitu.ui.CameraUiState.Detecting(currentBitmap)  // show circle progress
+//        _cameraUiState.value = com.aivisionapp.kitu.ui.CameraUiState.Detecting(currentBitmap)  // show circle progress
 //
 //        viewModelScope.launch {
 //            try {
 //                val finalDetections = yoloDetector.detect(currentBitmap)
 //
-//                _uiState.value = com.aivisionapp.kitu.ui.CameraUiState.Detected(  // uiState must be changed by main thread
+//                _cameraUiState.value = com.aivisionapp.kitu.ui.CameraUiState.Detected(  // uiState must be changed by main thread
 //                    bitmap = currentBitmap,
 //                    detections = finalDetections
 //                )
@@ -104,7 +128,7 @@ class UhaiViewModel : ViewModel()
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = (this[APPLICATION_KEY] as UhaiApplication)
-                UhaiViewModel()
+                UhaiViewModel(application.settingsDataStore)
             }
         }
     }

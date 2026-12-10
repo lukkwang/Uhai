@@ -6,6 +6,9 @@
     <string name="btn_take_photo">사진 촬영</string>
     <string name="btn_close">닫기</string>
     <string name="btn_object_detection">AI 객체 인식</string>
+    <string name="btn_settings">환경설정</string>
+    <string name="btn_ok">확인</string>
+    <string name="btn_cancel">취소</string>
 
     <!-- grid -->
     <string name="grid_header_object">객체 인식</string>
@@ -13,7 +16,7 @@
     <string name="grid_no_object_found">인식된 객체가 없습니다</string>
 
     <!-- dialog -->
-    <string name="dialog_object_detect_possible_guide_desc">아래 객체 목록 80개만 탐지가 가능합니다.</string>
+    <string name="dialog_settings">설정</string>
 
     <!-- permission -->
     <string name="permission_camera">카메라 권한이 필요합니다.</string>

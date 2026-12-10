@@ -5,6 +5,9 @@
     <string name="btn_close">Close</string>
     <string name="btn_take_photo">Take photo</string>
     <string name="btn_object_detection">AI object detection</string>
+    <string name="btn_settings">Settings</string>
+    <string name="btn_ok">Ok</string>
+    <string name="btn_cancel">Cancel</string>
 
     <!-- grid -->
     <string name="grid_header_object">Object detection</string>
@@ -12,7 +15,7 @@
     <string name="grid_no_object_found">No objects found</string>
 
     <!-- dialog -->
-    <string name="dialog_object_detect_possible_guide_desc">Only the 80 objects listed below can be detected.</string>
+    <string name="dialog_settings">Settings</string>
 
     <!-- permission -->
     <string name="permission_camera">Camera permission is required.</string>

@@ -18,17 +18,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -40,12 +37,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,39 +51,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aivisionapp.uhai.config.AppConfig
 import com.aivisionapp.uhai.gemini.DetectionResult
 import com.aivisionapp.uhai.ui.CameraState
 import com.aivisionapp.uhai.ui.CameraUiState
 import com.aivisionapp.uhai.ui.UhaiViewModel
 import com.aivisionapp.uhai.ui.rememberCameraState
 import com.aivisionapp.uhai.ui.theme.UhaiTheme
-import com.aivisionapp.uhai.utils.getCurrentAppLanguage
 import com.aivisionapp.uhai.utils.rememberCameraPermissionState
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
+import com.aivisionapp.uhai.ui.GeminiApiKeyDialog
 
 
 @Composable
 fun UhaiApp(
     uhaiViewModel: UhaiViewModel = viewModel(factory = UhaiViewModel.Factory)
 ) {
-    val uiState by uhaiViewModel.uiState.collectAsState()
+    val uiState by uhaiViewModel.cameraUiState.collectAsState()
 
     UhaiAppContent(
         uiState = uiState,
@@ -120,16 +109,18 @@ fun UhaiAppContent(
     onErrorCameraPhotoCapture: () -> Unit = {},
     onErrorPopClose: (Bitmap?) -> Unit = {}
 ) {
+    var showApiKeyDialog by remember { mutableStateOf(false) }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Uhai") },
+                title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = {  }) {
+                    IconButton(onClick = { showApiKeyDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.Settings,
-                            contentDescription = "환경설정"
+                            contentDescription = stringResource(R.string.btn_settings)
                         )
                     }
                 }
@@ -150,6 +141,15 @@ fun UhaiAppContent(
                 .padding(innerPadding)
                 //.padding(16.dp)
         )
+
+        if (showApiKeyDialog) {
+            GeminiApiKeyDialog(
+                onDismiss = { showApiKeyDialog = false },
+                onConfirm = { newKey ->
+                    //  DataStore store function
+                }
+            )
+        }
     }
 }
 
@@ -294,7 +294,7 @@ fun cameraArea(
             surfaceRequest?.let { request ->
                 CameraXViewfinder(
                     surfaceRequest = request,
-                    modifier = modifier
+                    modifier = Modifier.fillMaxSize()
                 )
             }
         }
@@ -325,6 +325,49 @@ fun cameraArea(
                 else -> null
             }
 
+            if (bitmap != null) {  // CameraUiState.Captured or CameraUiState.Detected
+                Box(modifier = Modifier.fillMaxSize()) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
+                        contentDescription = stringResource(R.string.btn_take_photo),
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+
+                    if (uiState is CameraUiState.Detected) {
+                        Canvas(modifier = Modifier.fillMaxSize()) {
+                            val imgW = bitmap.width.toFloat()
+                            val imgH = bitmap.height.toFloat()
+
+                            // same transformation as Image's contentScale = ContentScale.Crop
+                            val viewScale = maxOf(size.width / imgW, size.height / imgH)
+                            val drawnW = imgW * viewScale
+                            val drawnH = imgH * viewScale
+                            val offsetX = (size.width - drawnW) / 2f
+                            val offsetY = (size.height - drawnH) / 2f
+
+//                            uiState.detections.forEach { detection ->
+//                                detection.boundingBoxList.forEach { box ->
+//                                    val left = offsetX + box.left * viewScale
+//                                    val top = offsetY + box.top * viewScale
+//                                    val right = offsetX + box.right * viewScale
+//                                    val bottom = offsetY + box.bottom * viewScale
+//
+//                                    drawRect(
+//                                        color = AppConfig.BOUNDING_BOX_COLOR,
+//                                        topLeft = Offset(left, top),
+//                                        size = Size(
+//                                            width = (right - left).coerceAtLeast(0f),
+//                                            height = (bottom - top).coerceAtLeast(0f)
+//                                        ),
+//                                        style = Stroke(width = AppConfig.BOUNDING_BOX_STROKE_WIDTH)
+//                                    )
+//                                }
+//                            }
+                        }
+                    }
+                }
+            }
 
             if (uiState is CameraUiState.Detecting) {  // circular pregress
                 Box(
