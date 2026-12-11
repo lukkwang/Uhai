@@ -26,7 +26,7 @@ fun GeminiApiKeyDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
-    var apiKey by remember { mutableStateOf("") }
+    var geminiApiKey by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -38,8 +38,8 @@ fun GeminiApiKeyDialog(
         },
         text = {
             OutlinedTextField(
-                value = apiKey,
-                onValueChange = { apiKey = it },
+                value = geminiApiKey,
+                onValueChange = { geminiApiKey = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Gemini API Key") },
                 singleLine = true
@@ -48,7 +48,7 @@ fun GeminiApiKeyDialog(
         confirmButton = {
             TextButton(
                 onClick = {
-                    onConfirm(apiKey.trim())
+                    onConfirm(geminiApiKey.trim())
                     onDismiss()
                 }
             ) {

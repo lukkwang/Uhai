@@ -20,6 +20,7 @@ class SettingsDataStore(private val dataStore: DataStore<Preferences>)
             }
         }
         .map { prefs ->
+            //Log.d("DataStore", prefs[SettingsKeys.GEMINI_API_KEY]!!)
             AppSettingsUiState(
                 geminiApiKey = prefs[SettingsKeys.GEMINI_API_KEY] ?: "",
             )

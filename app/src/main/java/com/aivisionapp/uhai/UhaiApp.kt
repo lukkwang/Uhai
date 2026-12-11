@@ -78,10 +78,11 @@ import com.aivisionapp.uhai.ui.GeminiApiKeyDialog
 fun UhaiApp(
     uhaiViewModel: UhaiViewModel = viewModel(factory = UhaiViewModel.Factory)
 ) {
-    val uiState by uhaiViewModel.cameraUiState.collectAsState()
+    val cameraUiState by uhaiViewModel.cameraUiState.collectAsState()
+    val settingsUiState by uhaiViewModel.settingsUiState.collectAsState()
 
     UhaiAppContent(
-        uiState = uiState,
+        cameraUiState = cameraUiState,
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
@@ -93,6 +94,9 @@ fun UhaiApp(
             } else {
                 uhaiViewModel.resetToPreview()
             }
+        },
+        onNewGeminiApiKeyConfirm = { newGeminiApiKey ->
+            uhaiViewModel.setGeminiApiKey(newGeminiApiKey)
         }
     )
 }
@@ -101,13 +105,14 @@ fun UhaiApp(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun UhaiAppContent(
-    uiState: CameraUiState,
+    cameraUiState: CameraUiState,
     onImageCapturing: () -> Unit = {},
     onImageCaptured: (Bitmap) -> Unit = {},
     onResetClick: () -> Unit = {},
     onRunDetection: () -> Unit = {},
     onErrorCameraPhotoCapture: () -> Unit = {},
-    onErrorPopClose: (Bitmap?) -> Unit = {}
+    onErrorPopClose: (Bitmap?) -> Unit = {},
+    onNewGeminiApiKeyConfirm: (String) -> Unit = {}
 ) {
     var showApiKeyDialog by remember { mutableStateOf(false) }
 
@@ -129,7 +134,7 @@ fun UhaiAppContent(
     ) { innerPadding ->
 
         UhaiAppLayout(
-            uiState = uiState,
+            cameraUiState = cameraUiState,
             onImageCapturing = onImageCapturing,
             onImageCaptured = onImageCaptured,
             onResetClick = onResetClick,
@@ -145,8 +150,8 @@ fun UhaiAppContent(
         if (showApiKeyDialog) {
             GeminiApiKeyDialog(
                 onDismiss = { showApiKeyDialog = false },
-                onConfirm = { newKey ->
-                    //  DataStore store function
+                onConfirm = { newGeminiApiKey ->
+                    onNewGeminiApiKeyConfirm(newGeminiApiKey)
                 }
             )
         }
@@ -156,7 +161,7 @@ fun UhaiAppContent(
 
 @Composable
 fun UhaiAppLayout(
-    uiState: CameraUiState,
+    cameraUiState: CameraUiState,
     onImageCapturing: () -> Unit,
     onImageCaptured: (Bitmap) -> Unit,
     onResetClick: () -> Unit,
@@ -181,7 +186,7 @@ fun UhaiAppLayout(
                 // check Permissions ans preview
                 if (rememberCameraPermissionState() && !LocalInspectionMode.current) {  // perssion is true and preview is false
                     cameraArea(
-                        uiState = uiState,
+                        cameraUiState = cameraUiState,
                         cameraState = cameraState,
                         modifier = modifier
                     )
@@ -204,7 +209,7 @@ fun UhaiAppLayout(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 toolBarArea(
-                    uiState,
+                    cameraUiState,
                     cameraState = cameraState,
                     onImageCapturing = onImageCapturing,
                     onImageCaptured = onImageCaptured,
@@ -216,7 +221,7 @@ fun UhaiAppLayout(
 
             // grid
             gridArea(
-                uiState,
+                cameraUiState,
                 onOpenObjectGuide = { showObjectDetectPossibleGuidePopupFlag = true },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -225,14 +230,14 @@ fun UhaiAppLayout(
             )
         }
 
-        if (uiState is CameraUiState.Error) {
+        if (cameraUiState is CameraUiState.Error) {
             AlertDialog(
                 onDismissRequest = {
-                    onErrorPopClose(uiState.bitmap)
+                    onErrorPopClose(cameraUiState.bitmap)
                 },
                 text = {
                     Text(stringResource(
-                        if (uiState.bitmap != null)
+                        if (cameraUiState.bitmap != null)
                             R.string.error_object_detect
                         else
                             R.string.error_camera_phpto_capture)
@@ -240,7 +245,7 @@ fun UhaiAppLayout(
                 },
                 confirmButton = {
                     Button(onClick = {
-                        onErrorPopClose(uiState.bitmap)
+                        onErrorPopClose(cameraUiState.bitmap)
                     }) {
                         Text(stringResource(R.string.btn_close))
                     }
@@ -253,7 +258,7 @@ fun UhaiAppLayout(
 
 @Composable
 fun cameraArea(
-    uiState: CameraUiState,
+    cameraUiState: CameraUiState,
     cameraState: CameraState,
     modifier: Modifier = Modifier
 ) {
@@ -262,8 +267,8 @@ fun cameraArea(
 
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
 
-    LaunchedEffect(lifecycleOwner, uiState) {
-        if (uiState is CameraUiState.Preview) {
+    LaunchedEffect(lifecycleOwner, cameraUiState) {
+        if (cameraUiState is CameraUiState.Preview) {
             val cameraProviderFuture = ProcessCameraProvider.getInstance(context)
             try {
                 val cameraProvider = cameraProviderFuture.get()
@@ -289,7 +294,7 @@ fun cameraArea(
         }
     }
 
-    when (uiState) {
+    when (cameraUiState) {
         is CameraUiState.Preview -> {
             surfaceRequest?.let { request ->
                 CameraXViewfinder(
@@ -300,7 +305,7 @@ fun cameraArea(
         }
         is CameraUiState.Capturing -> {
             val flashAlpha by animateFloatAsState(
-                targetValue = if (uiState == CameraUiState.Capturing) 1f else 0f,
+                targetValue = if (cameraUiState == CameraUiState.Capturing) 1f else 0f,
                 animationSpec = tween(durationMillis = 150),
                 label = "ShutterFlash"
             )
@@ -317,11 +322,11 @@ fun cameraArea(
         is CameraUiState.Error,
         is CameraUiState.Detecting,
         is CameraUiState.Detected -> {
-            val bitmap = when (uiState) {
-                is CameraUiState.Captured -> uiState.bitmap
-                is CameraUiState.Error -> uiState.bitmap
-                is CameraUiState.Detecting -> uiState.bitmap
-                is CameraUiState.Detected -> uiState.bitmap
+            val bitmap = when (cameraUiState) {
+                is CameraUiState.Captured -> cameraUiState.bitmap
+                is CameraUiState.Error -> cameraUiState.bitmap
+                is CameraUiState.Detecting -> cameraUiState.bitmap
+                is CameraUiState.Detected -> cameraUiState.bitmap
                 else -> null
             }
 
@@ -334,7 +339,7 @@ fun cameraArea(
                         contentScale = ContentScale.Crop
                     )
 
-                    if (uiState is CameraUiState.Detected) {
+                    if (cameraUiState is CameraUiState.Detected) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
                             val imgW = bitmap.width.toFloat()
                             val imgH = bitmap.height.toFloat()
@@ -369,7 +374,7 @@ fun cameraArea(
                 }
             }
 
-            if (uiState is CameraUiState.Detecting) {  // circular pregress
+            if (cameraUiState is CameraUiState.Detecting) {  // circular pregress
                 Box(
                     modifier = Modifier.fillMaxSize(),
                     contentAlignment = Alignment.Center
@@ -387,7 +392,7 @@ fun cameraArea(
 
 @Composable
 fun toolBarArea(
-    uiState: CameraUiState,
+    cameraUiState: CameraUiState,
     cameraState: CameraState,
     onImageCapturing: () -> Unit,
     onImageCaptured: (Bitmap) -> Unit,
@@ -400,7 +405,7 @@ fun toolBarArea(
     // close button
     IconButton(
         onClick = onResetClick,
-        enabled = uiState is CameraUiState.Captured || uiState is CameraUiState.Detected
+        enabled = cameraUiState is CameraUiState.Captured || cameraUiState is CameraUiState.Detected
     ) {
         Icon(
             imageVector = Icons.Default.Close,
@@ -421,7 +426,7 @@ fun toolBarArea(
                 }
             }
         },
-        enabled = uiState is CameraUiState.Preview
+        enabled = cameraUiState is CameraUiState.Preview
     ) {
         Icon(
             imageVector = Icons.Default.PhotoCamera,
@@ -432,7 +437,7 @@ fun toolBarArea(
     // AI object detection button
     IconButton(
         onClick = onRunDetection,
-        enabled = uiState is CameraUiState.Captured
+        enabled = cameraUiState is CameraUiState.Captured
     ) {
         Icon(
             imageVector = Icons.Default.AutoAwesome,
@@ -444,7 +449,7 @@ fun toolBarArea(
 
 @Composable
 fun gridArea(
-    uiState: CameraUiState,
+    cameraUiState: CameraUiState,
     onOpenObjectGuide: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -460,8 +465,8 @@ fun gridArea(
         DetectionResult(3, "C-2", "3", mutableListOf(RectF(1.0f, 1.0f, 1.0f, 1.0f))),
     )
 
-//    val detectionResultList: List<DetectionResult>? = if (uiState is CameraUiState.Detected) {
-//        uiState.detections
+//    val detectionResultList: List<DetectionResult>? = if (cameraUiState is CameraUiState.Detected) {
+//        cameraUiState.detections
 //    } else {
 //        null
 //    }
@@ -579,7 +584,7 @@ fun gridArea(
                         .padding(vertical = 20.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    Text(text = if (uiState is CameraUiState.Detected) stringResource(R.string.grid_no_object_found) else "")
+                    Text(text = if (cameraUiState is CameraUiState.Detected) stringResource(R.string.grid_no_object_found) else "")
                 }
             }
         }
@@ -593,7 +598,7 @@ fun gridArea(
 fun UhaiAppPreview() {
     UhaiTheme {
         UhaiAppContent(
-            uiState = CameraUiState.Preview
+            cameraUiState = CameraUiState.Preview
         )
     }
 }

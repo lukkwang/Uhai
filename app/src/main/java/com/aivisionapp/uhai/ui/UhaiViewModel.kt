@@ -1,7 +1,6 @@
 package com.aivisionapp.uhai.ui
 
 import android.graphics.Bitmap
-import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -20,6 +19,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.aivisionapp.uhai.utils.CryptoManager
 
 
 sealed interface CameraUiState {
@@ -77,7 +77,7 @@ class UhaiViewModel(private val settingsDataStore: SettingsDataStore) : ViewMode
 
     // ########## settings ##########
     fun setGeminiApiKey(geminiApiKey: String) {
-        updateSetting(SettingsKeys.GEMINI_API_KEY, geminiApiKey)
+        updateSetting(SettingsKeys.GEMINI_API_KEY, CryptoManager.encrypt(geminiApiKey))
     }
 
     private fun <T> updateSetting(key: Preferences.Key<T>, value: T) {
