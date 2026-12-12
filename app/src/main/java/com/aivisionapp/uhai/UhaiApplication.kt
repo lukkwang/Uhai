@@ -22,6 +22,7 @@ class UhaiApplication : Application()
 
     override fun onCreate() {
         super.onCreate()
+
         container = DefaultAppContainer()
         settingsDataStore = SettingsDataStore(dataStore)
     }

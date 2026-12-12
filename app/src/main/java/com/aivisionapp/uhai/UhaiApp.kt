@@ -86,7 +86,7 @@ fun UhaiApp(
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
-        onRunDetection = { },
+        onCallDetection = { uhaiViewModel.callGeminiHttp() },
         onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
         onErrorPopClose = { bitMap: Bitmap? ->
             if (bitMap != null) {
@@ -109,7 +109,7 @@ fun UhaiAppContent(
     onImageCapturing: () -> Unit = {},
     onImageCaptured: (Bitmap) -> Unit = {},
     onResetClick: () -> Unit = {},
-    onRunDetection: () -> Unit = {},
+    onCallDetection: () -> Unit = {},
     onErrorCameraPhotoCapture: () -> Unit = {},
     onErrorPopClose: (Bitmap?) -> Unit = {},
     onNewGeminiApiKeyConfirm: (String) -> Unit = {}
@@ -138,7 +138,7 @@ fun UhaiAppContent(
             onImageCapturing = onImageCapturing,
             onImageCaptured = onImageCaptured,
             onResetClick = onResetClick,
-            onRunDetection = onRunDetection,
+            onCallDetection = onCallDetection,
             onErrorCameraPhotoCapture = onErrorCameraPhotoCapture,
             onErrorPopClose = onErrorPopClose,
             modifier = Modifier
@@ -165,7 +165,7 @@ fun UhaiAppLayout(
     onImageCapturing: () -> Unit,
     onImageCaptured: (Bitmap) -> Unit,
     onResetClick: () -> Unit,
-    onRunDetection: () -> Unit,
+    onCallDetection: () -> Unit,
     onErrorCameraPhotoCapture: () -> Unit,
     onErrorPopClose: (Bitmap?) -> Unit,
     modifier: Modifier = Modifier
@@ -215,7 +215,7 @@ fun UhaiAppLayout(
                     onImageCaptured = onImageCaptured,
                     onResetClick = onResetClick,
                     onErrorCameraPhotoCapture = onErrorCameraPhotoCapture,
-                    onRunDetection = onRunDetection,
+                    onCallDetection = onCallDetection,
                 )
             }
 
@@ -398,7 +398,7 @@ fun toolBarArea(
     onImageCaptured: (Bitmap) -> Unit,
     onResetClick: () -> Unit,
     onErrorCameraPhotoCapture: () -> Unit,
-    onRunDetection: () -> Unit
+    onCallDetection: () -> Unit
 ) {
     val coroutineScope = rememberCoroutineScope()
 
@@ -434,9 +434,9 @@ fun toolBarArea(
         )
     }
 
-    // AI object detection button
+    // AI object detection (by Gemini) call button
     IconButton(
-        onClick = onRunDetection,
+        onClick = onCallDetection,
         enabled = cameraUiState is CameraUiState.Captured
     ) {
         Icon(

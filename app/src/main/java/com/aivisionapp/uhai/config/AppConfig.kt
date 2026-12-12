@@ -11,6 +11,8 @@ object AppConfig {
     // object detection box
     val BOUNDING_BOX_COLOR = Color.Red
     const val BOUNDING_BOX_STROKE_WIDTH = 3f
+
+    const val gemini_http_call_model_name = "gemini-4-hydrogen"
 }
 
 

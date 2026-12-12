@@ -1,6 +1,7 @@
 package com.aivisionapp.uhai.ui
 
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -10,9 +11,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aivisionapp.uhai.UhaiApplication
 import com.aivisionapp.uhai.R
+import com.aivisionapp.uhai.config.AppConfig
+import com.aivisionapp.uhai.data.GeminiHttpRepository
 import com.aivisionapp.uhai.data.local.AppSettingsUiState
 import com.aivisionapp.uhai.data.local.SettingsDataStore
 import com.aivisionapp.uhai.data.local.SettingsKeys
+import com.aivisionapp.uhai.data.resolveErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -41,7 +45,10 @@ sealed interface CameraUiState {
 }
 
 
-class UhaiViewModel(private val settingsDataStore: SettingsDataStore) : ViewModel()
+class UhaiViewModel(
+    private val geminiHttpRepository: GeminiHttpRepository,
+    private val settingsDataStore: SettingsDataStore
+) : ViewModel()
 {
     private val _cameraUiState = MutableStateFlow<com.aivisionapp.uhai.ui.CameraUiState>(com.aivisionapp.uhai.ui.CameraUiState.Preview)
     val cameraUiState: StateFlow<com.aivisionapp.uhai.ui.CameraUiState> = _cameraUiState.asStateFlow()
@@ -86,6 +93,38 @@ class UhaiViewModel(private val settingsDataStore: SettingsDataStore) : ViewMode
         }
     }
 
+    // ########## AI object detection (by Gemini) call ##########
+    fun callGeminiHttp()
+    {
+        val currentState = _cameraUiState.value
+
+        if (currentState !is CameraUiState.Captured) return
+
+        val currentBitmap = currentState.bitmap
+
+        _cameraUiState.value = CameraUiState.Detecting(currentBitmap)  // show circle progress
+
+        viewModelScope.launch {
+            try {
+                val reply = geminiHttpRepository.generateText(
+                    prompt = "hello, gemini-4-hydrogen API key test. please answer shortly.",
+                    apiKey = CryptoManager.decrypt(settingsUiState.value.geminiApiKey),
+                    model = AppConfig.gemini_http_call_model_name
+                )
+
+                val parsedReply = reply.trim()
+
+                _cameraUiState.value = CameraUiState.Detected(  // uiState must be changed by main thread
+                    bitmap = currentBitmap
+                    //detections = finalDetections
+                )
+
+                Log.d("Gemini call success result", parsedReply)
+            } catch (e: Exception) {
+                Log.e("Gemini call Error", resolveErrorMessage(e), e)
+            }
+        }
+    }
 
 //    fun setErrorToPrevState(bitmap: Bitmap) {
 //        if (bitmap != null)
@@ -128,7 +167,11 @@ class UhaiViewModel(private val settingsDataStore: SettingsDataStore) : ViewMode
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val application = (this[APPLICATION_KEY] as UhaiApplication)
-                UhaiViewModel(application.settingsDataStore)
+
+                val geminiHttpRepository = application.container.geminiHttpRepository
+                val settingsDataStore = application.settingsDataStore
+
+                UhaiViewModel(geminiHttpRepository, settingsDataStore)
             }
         }
     }

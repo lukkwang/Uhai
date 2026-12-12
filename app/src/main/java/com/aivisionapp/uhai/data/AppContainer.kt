@@ -1,30 +1,45 @@
 package com.aivisionapp.uhai.data
 
-import com.aivisionapp.uhai.network.GeminiApiService
+import com.aivisionapp.uhai.network.GeminiHttpService
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.kotlinx.serialization.asConverterFactory
 
 interface AppContainer
 {
-    val geminiApiRepository: GeminiApiRepository
+    val geminiHttpRepository: GeminiHttpRepository
 }
 
 
 class DefaultAppContainer : AppContainer {
-    private val baseUrl = "https://www.google.com/"
+    private val baseUrl = "https://generativelanguage.googleapis.com/"
 
-    private val retrofit: Retrofit = Retrofit.Builder()
-        .addConverterFactory(Json.asConverterFactory("application/json".toMediaType()))
-        .baseUrl(baseUrl)
-        .build()
-
-    private val retrofitService: GeminiApiService by lazy {
-        retrofit.create(GeminiApiService::class.java)
+    private val json = Json {
+        ignoreUnknownKeys = true
     }
 
-    override val geminiApiRepository: GeminiApiRepository by lazy {
-        NetworkGeminiApiRepository(retrofitService)
+//    val loggingInterceptor = HttpLoggingInterceptor().apply {
+//        level = HttpLoggingInterceptor.Level.BODY
+//    }
+
+    val okHttpClient = OkHttpClient.Builder()
+//        .addInterceptor(loggingInterceptor)
+        .build()
+
+    private val retrofit: Retrofit = Retrofit.Builder()
+        .addConverterFactory(json.asConverterFactory("application/json".toMediaType()))
+        .baseUrl(baseUrl)
+        .client(okHttpClient)
+        .build()
+
+    private val retrofitService: GeminiHttpService by lazy {
+        retrofit.create(GeminiHttpService::class.java)
+    }
+
+    override val geminiHttpRepository: GeminiHttpRepository by lazy {
+        NetworkGeminiHttpRepository(retrofitService)
     }
 }
