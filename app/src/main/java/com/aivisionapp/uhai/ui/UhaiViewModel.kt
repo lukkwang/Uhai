@@ -94,7 +94,7 @@ class UhaiViewModel(
     }
 
     // ########## AI object detection (by Gemini) call ##########
-    fun callGeminiHttp()
+    fun callGeminiHttpForDetect()
     {
         val currentState = _cameraUiState.value
 

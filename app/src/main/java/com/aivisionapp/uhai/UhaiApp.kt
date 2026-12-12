@@ -86,7 +86,7 @@ fun UhaiApp(
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
-        onCallDetection = { uhaiViewModel.callGeminiHttp() },
+        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect() },
         onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
         onErrorPopClose = { bitMap: Bitmap? ->
             if (bitMap != null) {
