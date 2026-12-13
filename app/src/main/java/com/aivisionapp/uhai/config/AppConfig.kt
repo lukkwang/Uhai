@@ -1,6 +1,8 @@
 package com.aivisionapp.uhai.config
 
+import android.content.Context
 import androidx.compose.ui.graphics.Color
+import com.aivisionapp.uhai.R
 
 object AppConfig {
     // camera
@@ -13,6 +15,10 @@ object AppConfig {
     const val BOUNDING_BOX_STROKE_WIDTH = 3f
 
     const val gemini_http_call_model_name = "gemini-4-hydrogen"
+
+    fun getGeminiHttpPrompt(context: Context): String {
+        return context.getString(R.string.gemini_http_prompt)
+    }
 }
 
 

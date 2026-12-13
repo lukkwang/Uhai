@@ -17,10 +17,14 @@
     <!-- dialog -->
     <string name="dialog_settings">Settings</string>
 
+    <!-- gemini http api prompt -->
+    <string name="gemini_http_prompt">hello, gemini-4-hydrogen API key test. please answer shortly.</string>
+
     <!-- permission -->
     <string name="permission_camera">Camera permission is required.</string>
 
-    <!-- error -->
+    <!-- camera error -->
     <string name="error_camera_phpto_capture">An error occurred while taking a photo.</string>
-    <string name="error_object_detect">An error occurred while detecting objects.</string>
+    <!-- gemini http api call error -->
+
 </resources>

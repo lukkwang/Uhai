@@ -18,10 +18,12 @@
     <!-- dialog -->
     <string name="dialog_settings">설정</string>
 
+    <!-- gemini http api prompt -->
+    <string name="gemini_http_prompt">hello, gemini-4-hydrogen API key test. please answer shortly.</string>
+
     <!-- permission -->
     <string name="permission_camera">카메라 권한이 필요합니다.</string>
 
     <!-- error -->
     <string name="error_camera_phpto_capture">카메라 사진 촬영중에 에러가 발생하였습니다.</string>
-    <string name="error_object_detect">객체 인식중에 에러가 발생하였습니다.</string>
 </resources>

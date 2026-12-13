@@ -1,5 +1,6 @@
 package com.aivisionapp.uhai
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.RectF
 import android.util.Log
@@ -71,7 +72,9 @@ import com.aivisionapp.uhai.utils.rememberCameraPermissionState
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
-import com.aivisionapp.uhai.ui.GeminiApiKeyDialog
+import com.aivisionapp.uhai.config.AppConfig
+import com.aivisionapp.uhai.ui.dialog.AlertDialog
+import com.aivisionapp.uhai.ui.dialog.GeminiApiKeyDialog
 
 
 @Composable
@@ -79,14 +82,16 @@ fun UhaiApp(
     uhaiViewModel: UhaiViewModel = viewModel(factory = UhaiViewModel.Factory)
 ) {
     val cameraUiState by uhaiViewModel.cameraUiState.collectAsState()
-    val settingsUiState by uhaiViewModel.settingsUiState.collectAsState()
+    val apiErrorMessage by uhaiViewModel.apiErrorMessage.collectAsState()
+
+    val context: Context = LocalContext.current
 
     UhaiAppContent(
         cameraUiState = cameraUiState,
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
-        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect() },
+        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect(AppConfig.getGeminiHttpPrompt(context)) },
         onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
         onErrorPopClose = { bitMap: Bitmap? ->
             if (bitMap != null) {
@@ -97,7 +102,9 @@ fun UhaiApp(
         },
         onNewGeminiApiKeyConfirm = { newGeminiApiKey ->
             uhaiViewModel.setGeminiApiKey(newGeminiApiKey)
-        }
+        },
+        apiErrorMessage = apiErrorMessage,
+        onDismissApiErrorAlertDialog = { uhaiViewModel.dismissApiErrorAlertDialog() }
     )
 }
 
@@ -112,7 +119,10 @@ fun UhaiAppContent(
     onCallDetection: () -> Unit = {},
     onErrorCameraPhotoCapture: () -> Unit = {},
     onErrorPopClose: (Bitmap?) -> Unit = {},
-    onNewGeminiApiKeyConfirm: (String) -> Unit = {}
+    onNewGeminiApiKeyConfirm: (String) -> Unit = {},
+    apiErrorMessage: String? = null,
+    onDismissApiErrorAlertDialog: () -> Unit = {}
+
 ) {
     var showApiKeyDialog by remember { mutableStateOf(false) }
 
@@ -153,6 +163,13 @@ fun UhaiAppContent(
                 onConfirm = { newGeminiApiKey ->
                     onNewGeminiApiKeyConfirm(newGeminiApiKey)
                 }
+            )
+        }
+
+        if (apiErrorMessage != null) {
+            AlertDialog(
+                message = apiErrorMessage,
+                onDismiss = onDismissApiErrorAlertDialog
             )
         }
     }
@@ -236,12 +253,7 @@ fun UhaiAppLayout(
                     onErrorPopClose(cameraUiState.bitmap)
                 },
                 text = {
-                    Text(stringResource(
-                        if (cameraUiState.bitmap != null)
-                            R.string.error_object_detect
-                        else
-                            R.string.error_camera_phpto_capture)
-                    )
+                    Text(stringResource(R.string.error_camera_phpto_capture))
                 },
                 confirmButton = {
                     Button(onClick = {

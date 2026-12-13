@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.aivisionapp.uhai.utils.CryptoManager
+import kotlinx.coroutines.flow.first
 
 
 sealed interface CameraUiState {
@@ -40,7 +41,6 @@ sealed interface CameraUiState {
     ) : CameraUiState
     data class Error(  // there are two error cases : phpoto capture error (no bitmap),  detecint error
         val bitmap: Bitmap?,  // only exist when state is Detected
-        val messageResId: Int  // Error Message Resource ID
     ) : CameraUiState
 }
 
@@ -53,12 +53,8 @@ class UhaiViewModel(
     private val _cameraUiState = MutableStateFlow<com.aivisionapp.uhai.ui.CameraUiState>(com.aivisionapp.uhai.ui.CameraUiState.Preview)
     val cameraUiState: StateFlow<com.aivisionapp.uhai.ui.CameraUiState> = _cameraUiState.asStateFlow()
 
-    val settingsUiState: StateFlow<AppSettingsUiState> =
-        settingsDataStore.settingsFlow.stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5_000),
-            initialValue = AppSettingsUiState()
-        )
+    private val _apiErrorMessage = MutableStateFlow<String?>(null)
+    val apiErrorMessage: StateFlow<String?> = _apiErrorMessage.asStateFlow()
 
     // ########## camera ##########
     fun setCapturingState() {
@@ -77,8 +73,7 @@ class UhaiViewModel(
 
     fun setErrorState(bitmap: Bitmap?) {
         _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Error(
-            bitmap = bitmap,
-            messageResId = if (bitmap != null) R.string.error_object_detect else R.string.error_camera_phpto_capture
+            bitmap = bitmap
         )
     }
 
@@ -94,7 +89,7 @@ class UhaiViewModel(
     }
 
     // ########## AI object detection (by Gemini) call ##########
-    fun callGeminiHttpForDetect()
+    fun callGeminiHttpForDetect(geminiPrompt: String)
     {
         val currentState = _cameraUiState.value
 
@@ -105,10 +100,17 @@ class UhaiViewModel(
         _cameraUiState.value = CameraUiState.Detecting(currentBitmap)  // show circle progress
 
         viewModelScope.launch {
+
             try {
+                val currentSettings = settingsDataStore.settingsFlow.first()
+                val geminiApiKey = if (currentSettings.geminiApiKey.isNotBlank())
+                    CryptoManager.decrypt(currentSettings.geminiApiKey)
+                else
+                    ""
+
                 val reply = geminiHttpRepository.generateText(
-                    prompt = "hello, gemini-4-hydrogen API key test. please answer shortly.",
-                    apiKey = CryptoManager.decrypt(settingsUiState.value.geminiApiKey),
+                    prompt = geminiPrompt,
+                    apiKey = geminiApiKey,
                     model = AppConfig.gemini_http_call_model_name
                 )
 
@@ -119,10 +121,29 @@ class UhaiViewModel(
                     //detections = finalDetections
                 )
 
-                Log.d("Gemini call success result", parsedReply)
+                //Log.d("Gemini call success result", parsedReply)
             } catch (e: Exception) {
-                Log.e("Gemini call Error", resolveErrorMessage(e), e)
+                //Log.e("Gemini call Error", resolveErrorMessage(e), e)
+                _apiErrorMessage.value = resolveErrorMessage(e)
             }
+        }
+    }
+
+    fun dismissApiErrorAlertDialog() {
+        _apiErrorMessage.value = null
+
+        val currentBitmap = when (val current = _cameraUiState.value) {
+            is CameraUiState.Captured -> current.bitmap
+            is CameraUiState.Detecting -> current.bitmap
+            is CameraUiState.Detected -> current.bitmap
+            is CameraUiState.Error -> current.bitmap
+            else -> null
+        }
+
+        if (currentBitmap != null) {
+            _cameraUiState.value = CameraUiState.Captured(bitmap = currentBitmap)
+        } else if (_cameraUiState.value !is CameraUiState.Preview) {
+            _cameraUiState.value = CameraUiState.Preview
         }
     }
 
