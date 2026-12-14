@@ -19,7 +19,18 @@
     <string name="dialog_settings">설정</string>
 
     <!-- gemini http api prompt -->
-    <string name="gemini_http_prompt">hello, gemini-4-hydrogen API key test. please answer shortly.</string>
+    <string name="gemini_animal_detection_prompt"><![CDATA[
+입력된 이미지를 분석하여 동물을 탐지하고 결과를 반드시 아래 JSON 형식으로만 출력하세요. 다른 설명이나 마크다운 코드블록 없이 순수 JSON만 반환하세요.
+
+[분석 규칙]
+1. 대상 동물: 개, 고양이, 돌고래, 앵무새 등 이미지를 통해 식별 가능한 모든 동물을 탐지합니다.
+2. 품종(breed): 동물의 품종을 가능한 한 구체적으로 추정해 적습니다. 예: 개라면 "셰퍼드", "골든 리트리버", "푸들" 등 (단일 품종으로 특정하기 어렵거나 믹스견이면 "믹스견" 또는 "불명"). 품종 구분이 해당하지 않거나 확인이 어려우면 "불명"으로 적습니다.
+3. 개체 수(count): 이미지에서 탐지된 동물 객체의 총 개수를 대상 동물과 품종별로 정수를 이용해서 적습니다.
+4. 바운딩 박스 좌표(box_2d): 각 동물 객체의 위치를 감싸는 사각형 영역을 [top, left, bottom, right] 정수 객체로 적습니다. 0~1000 정규화 좌표이며 top < bottom, left < right가 되도록 지정합니다. 개체 수(count) 만큼 박스가 생성됩니다.
+
+[출력 JSON 스키마]
+{"detections":[{"species":"개 | 고양이 | 돌고래 | 앵무새 | 기타동물명","breed":"품종명 또는 불명","count":0,"confidence":0.0,"box_2d":[{"top":0,"left":0,"bottom":0,"right":0}]}]}
+]]></string>
 
     <!-- permission -->
     <string name="permission_camera">카메라 권한이 필요합니다.</string>

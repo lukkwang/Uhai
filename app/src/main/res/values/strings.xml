@@ -18,7 +18,18 @@
     <string name="dialog_settings">Settings</string>
 
     <!-- gemini http api prompt -->
-    <string name="gemini_http_prompt">hello, gemini-4-hydrogen API key test. please answer shortly.</string>
+    <string name="gemini_animal_detection_prompt"><![CDATA[
+Analyze the input image to detect animals and output the result strictly in the JSON format below. Return pure JSON only with no extra explanation or markdown code blocks.
+
+[Analysis Rules]
+1. Target animals: Detect all identifiable animals in the image, such as dog, cat, dolphin, parrot, and others.
+2. Breed: Estimate the animal\'s breed as specifically as possible. For example, for dogs use "Shepherd", "Golden Retriever", "Poodle", etc. (if it cannot be narrowed down to a single breed or is a mixed breed, use "Mixed" or "Unknown"). If breed classification is not applicable or unclear, use "Unknown".
+3. Count: Provide the count of detected animals as an integer grouped by each target animal and breed.
+4. Bounding box coordinates (box_2d): Provide the rectangular area enclosing each detected animal as an integer object with top, left, bottom, and right, normalized to 0-1000 such that top < bottom and left < right. Generate as many boxes as the object count (count).
+
+[Output JSON Schema]
+{"detections":[{"species":"dog | cat | dolphin | parrot | other","breed":"breed or Unknown","count":0,"confidence":0.0,"box_2d":[{"top":0,"left":0,"bottom":0,"right":0}]}]}
+]]></string>
 
     <!-- permission -->
     <string name="permission_camera">Camera permission is required.</string>

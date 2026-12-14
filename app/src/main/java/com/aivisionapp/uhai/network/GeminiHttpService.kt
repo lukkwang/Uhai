@@ -1,6 +1,7 @@
 package com.aivisionapp.uhai.network
 
 import com.aivisionapp.uhai.config.AppConfig
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import retrofit2.http.Body
 import retrofit2.http.Header
@@ -29,7 +30,16 @@ data class GeminiContent(
 
 @Serializable
 data class GeminiPart(
-    val text: String? = null
+    val text: String? = null,
+    @SerialName("inline_data")
+    val inlineData: GeminiInlineData? = null // Part for sending Base64-encoded image binary data
+)
+
+@Serializable
+data class GeminiInlineData(
+    @SerialName("mime_type")
+    val mimeType: String,
+    val data: String
 )
 
 @Serializable

@@ -75,6 +75,7 @@ import androidx.compose.material3.TopAppBar
 import com.aivisionapp.uhai.config.AppConfig
 import com.aivisionapp.uhai.ui.dialog.AlertDialog
 import com.aivisionapp.uhai.ui.dialog.GeminiApiKeyDialog
+import com.aivisionapp.uhai.utils.loadBitmapFromSdcard
 
 
 @Composable
@@ -91,7 +92,7 @@ fun UhaiApp(
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
-        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect(AppConfig.getGeminiHttpPrompt(context)) },
+        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect(AppConfig.getGeminiHttpPrompt(context), loadBitmapFromSdcard(context, "/sdcard/Android/data/com.aivisionapp.uhai/files/Pictures/Ara_ararauna_Luc_Viatour.jpg")) },
         onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
         onErrorPopClose = { bitMap: Bitmap? ->
             if (bitMap != null) {

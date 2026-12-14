@@ -10,21 +10,19 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aivisionapp.uhai.UhaiApplication
-import com.aivisionapp.uhai.R
 import com.aivisionapp.uhai.config.AppConfig
+import com.aivisionapp.uhai.data.AnimalDetectionResult
 import com.aivisionapp.uhai.data.GeminiHttpRepository
-import com.aivisionapp.uhai.data.local.AppSettingsUiState
 import com.aivisionapp.uhai.data.local.SettingsDataStore
 import com.aivisionapp.uhai.data.local.SettingsKeys
 import com.aivisionapp.uhai.data.resolveErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import com.aivisionapp.uhai.utils.CryptoManager
 import kotlinx.coroutines.flow.first
+import java.io.ByteArrayOutputStream
 
 
 sealed interface CameraUiState {
@@ -88,14 +86,22 @@ class UhaiViewModel(
         }
     }
 
+    private fun bitmapToJpegBytes(bitmap: Bitmap, quality: Int = 85): ByteArray {
+        return ByteArrayOutputStream().use { stream ->
+            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, stream)
+            stream.toByteArray()
+        }
+    }
+
     // ########## AI object detection (by Gemini) call ##########
-    fun callGeminiHttpForDetect(geminiPrompt: String)
+    fun callGeminiHttpForDetect(geminiPrompt: String, bm: Bitmap?)
     {
         val currentState = _cameraUiState.value
 
         if (currentState !is CameraUiState.Captured) return
 
-        val currentBitmap = currentState.bitmap
+        //val currentBitmap = currentState.bitmap
+        val currentBitmap = bm!!
 
         _cameraUiState.value = CameraUiState.Detecting(currentBitmap)  // show circle progress
 
@@ -108,13 +114,15 @@ class UhaiViewModel(
                 else
                     ""
 
-                val reply = geminiHttpRepository.generateText(
+                val animalDetectionResult: AnimalDetectionResult = geminiHttpRepository.generateWithImage(
                     prompt = geminiPrompt,
+                    imageBytes = bitmapToJpegBytes(currentBitmap),
+                    mimeType = "image/jpeg",
                     apiKey = geminiApiKey,
                     model = AppConfig.gemini_http_call_model_name
                 )
 
-                val parsedReply = reply.trim()
+                Log.d("AnimalResult", animalDetectionResult.toString())
 
                 _cameraUiState.value = CameraUiState.Detected(  // uiState must be changed by main thread
                     bitmap = currentBitmap
