@@ -1,11 +1,20 @@
 package com.aivisionapp.uhai.gemini
 
-import android.graphics.RectF
+data class BoundingBox2D(
+    val top: Int,
+    val left: Int,
+    val bottom: Int,
+    val right: Int
+)
 
-// object detection result for grid
-data class DetectionResult(
-    val id: Int,
-    val name: String,
-    val count: String,
-    val boundingBoxList: MutableList<RectF>
+data class AnimalDetectionItem(
+    val species: String,
+    val breed: String,
+    val count: Int,
+    val confidence: Double,
+    val box2dList: List<BoundingBox2D>
+)
+
+data class AnimalDetectionResult(
+    val detections: List<AnimalDetectionItem>
 )

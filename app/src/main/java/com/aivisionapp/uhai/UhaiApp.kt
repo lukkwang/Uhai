@@ -2,7 +2,6 @@ package com.aivisionapp.uhai
 
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.RectF
 import android.util.Log
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
@@ -17,15 +16,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -33,7 +32,6 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,7 +60,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.aivisionapp.uhai.gemini.DetectionResult
 import com.aivisionapp.uhai.ui.CameraState
 import com.aivisionapp.uhai.ui.CameraUiState
 import com.aivisionapp.uhai.ui.UhaiViewModel
@@ -72,10 +69,13 @@ import com.aivisionapp.uhai.utils.rememberCameraPermissionState
 import kotlinx.coroutines.launch
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.TopAppBar
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import com.aivisionapp.uhai.config.AppConfig
+import com.aivisionapp.uhai.gemini.AnimalDetectionItem
 import com.aivisionapp.uhai.ui.dialog.AlertDialog
 import com.aivisionapp.uhai.ui.dialog.GeminiApiKeyDialog
-import com.aivisionapp.uhai.utils.loadBitmapFromSdcard
 
 
 @Composable
@@ -92,7 +92,7 @@ fun UhaiApp(
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
         onResetClick = { uhaiViewModel.resetToPreview() },
-        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect(AppConfig.getGeminiHttpPrompt(context), loadBitmapFromSdcard(context, "/sdcard/Android/data/com.aivisionapp.uhai/files/Pictures/Ara_ararauna_Luc_Viatour.jpg")) },
+        onCallDetection = { uhaiViewModel.callGeminiHttpForDetect(AppConfig.getGeminiHttpPrompt(context)) },
         onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
         onErrorPopClose = { bitMap: Bitmap? ->
             if (bitMap != null) {
@@ -364,24 +364,31 @@ fun cameraArea(
                             val offsetX = (size.width - drawnW) / 2f
                             val offsetY = (size.height - drawnH) / 2f
 
-//                            uiState.detections.forEach { detection ->
-//                                detection.boundingBoxList.forEach { box ->
-//                                    val left = offsetX + box.left * viewScale
-//                                    val top = offsetY + box.top * viewScale
-//                                    val right = offsetX + box.right * viewScale
-//                                    val bottom = offsetY + box.bottom * viewScale
-//
-//                                    drawRect(
-//                                        color = AppConfig.BOUNDING_BOX_COLOR,
-//                                        topLeft = Offset(left, top),
-//                                        size = Size(
-//                                            width = (right - left).coerceAtLeast(0f),
-//                                            height = (bottom - top).coerceAtLeast(0f)
-//                                        ),
-//                                        style = Stroke(width = AppConfig.BOUNDING_BOX_STROKE_WIDTH)
-//                                    )
-//                                }
-//                            }
+                            cameraUiState.detections.forEach { detection ->
+                                detection.box2dList.forEach { box ->
+                                    // 0..1000 normalized coords -> actual Bitmap pixel coords
+                                    val leftPx = (box.left / 1000f) * imgW
+                                    val topPx = (box.top / 1000f) * imgH
+                                    val rightPx = (box.right / 1000f) * imgW
+                                    val bottomPx = (box.bottom / 1000f) * imgH
+
+                                    // actual Bitmap pixel coords -> screen coords
+                                    val left = offsetX + leftPx * viewScale
+                                    val top = offsetY + topPx * viewScale
+                                    val right = offsetX + rightPx * viewScale
+                                    val bottom = offsetY + bottomPx * viewScale
+
+                                    drawRect(
+                                        color = AppConfig.BOUNDING_BOX_COLOR,
+                                        topLeft = Offset(left, top),
+                                        size = Size(
+                                            width = (right - left).coerceAtLeast(0f),
+                                            height = (bottom - top).coerceAtLeast(0f)
+                                        ),
+                                        style = Stroke(width = AppConfig.BOUNDING_BOX_STROKE_WIDTH)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -429,7 +436,7 @@ fun toolBarArea(
     // capture button
     IconButton(
         onClick = {
-            onImageCapturing()   // cover the preview by solid color until capture is completee
+            onImageCapturing()   // progress
             coroutineScope.launch {
                 try {
                     val bitmap = cameraState.takeCapture()
@@ -467,22 +474,23 @@ fun gridArea(
     modifier: Modifier = Modifier
 ) {
     val headers = listOf(
-        stringResource(id = R.string.grid_header_object) to 8f,
+        stringResource(id = R.string.grid_header_species) to 4f,
+        stringResource(id = R.string.grid_header_breed) to 4f,
         stringResource(id = R.string.grid_header_count) to 2f
     )
 
     // temp
-    val detectionResultList = listOf(
-        DetectionResult(1, "A-2", "1", mutableListOf(RectF(1.0f, 1.0f, 1.0f, 1.0f))),
-        DetectionResult(2, "B-2", "2", mutableListOf(RectF(1.0f, 1.0f, 1.0f, 1.0f))),
-        DetectionResult(3, "C-2", "3", mutableListOf(RectF(1.0f, 1.0f, 1.0f, 1.0f))),
-    )
+//    val detectionResultList = listOf(
+//        AnimalDetectionItem("dog", "Poodle", 1, 0.9, listOf(BoundingBox2D(1, 1, 1, 1))),
+//        AnimalDetectionItem("cat", "Persian", 2, 0.8, listOf(BoundingBox2D(1, 1, 1, 1))),
+//        AnimalDetectionItem("parrot", "Blue-and-yellow Macaw", 2, 0.9, listOf(BoundingBox2D(1, 1, 1, 1))),
+//    )
 
-//    val detectionResultList: List<DetectionResult>? = if (cameraUiState is CameraUiState.Detected) {
-//        cameraUiState.detections
-//    } else {
-//        null
-//    }
+    val detectionResultList: List<AnimalDetectionItem>? = if (cameraUiState is CameraUiState.Detected) {
+        cameraUiState.detections
+    } else {
+        null
+    }
 
     val columnAlignment = listOf(
         Alignment.CenterStart,
@@ -522,21 +530,6 @@ fun gridArea(
                             //color = Color.White,
                             //fontWeight = FontWeight.Bold
                         )
-
-                        if (headerTitle == stringResource(R.string.grid_header_object))
-                        {
-                            Spacer(modifier = Modifier.width(2.dp))
-                            IconButton(
-                                onClick = onOpenObjectGuide,
-                                modifier = Modifier.size(24.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Info,
-                                    contentDescription = "객체 설명 팝업 열기",
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            }
-                        }
                     }
                 }
             }
@@ -556,27 +549,40 @@ fun gridArea(
             ) {
                 detectionResultList.forEach { rowItems ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
                         horizontalArrangement = Arrangement.spacedBy(1.dp)
                     ) {
-                        Box(  // object name
+                        Box(  // species
                             modifier = Modifier
                                 .weight(headers.get(0).second)
+                                .fillMaxHeight()
                                 .background(Color.White)
                                 .padding(vertical = 12.dp, horizontal = 12.dp),
                             contentAlignment = columnAlignment.get(0)
                         ) {
-                            Text(text = rowItems.name)
+                            Text(text = rowItems.species)
+                        }
+
+                        Box(  // breed
+                            modifier = Modifier
+                                .weight(headers.get(1).second)
+                                .fillMaxHeight()
+                                .background(Color.White)
+                                .padding(vertical = 12.dp, horizontal = 12.dp),
+                            contentAlignment = columnAlignment.get(0)
+                        ) {
+                            Text(text = rowItems.breed)
                         }
 
                         Box(  // detection count
                             modifier = Modifier
-                                .weight(headers.get(1).second)
+                                .weight(headers.get(2).second)
+                                .fillMaxHeight()
                                 .background(Color.White)
                                 .padding(vertical = 12.dp, horizontal = 12.dp),
                             contentAlignment = columnAlignment.get(1)
                         ) {
-                            Text(text = rowItems.count)
+                            Text(text = rowItems.count.toString())
                         }
                     }
                 }

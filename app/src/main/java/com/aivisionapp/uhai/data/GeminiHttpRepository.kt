@@ -3,6 +3,9 @@ package com.aivisionapp.uhai.data
 import android.util.Base64
 import android.util.Log
 import com.aivisionapp.uhai.config.AppConfig
+import com.aivisionapp.uhai.gemini.AnimalDetectionItem
+import com.aivisionapp.uhai.gemini.AnimalDetectionResult
+import com.aivisionapp.uhai.gemini.BoundingBox2D
 import com.aivisionapp.uhai.network.GeminiContent
 import com.aivisionapp.uhai.network.GeminiGenerateContentRequest
 import com.aivisionapp.uhai.network.GeminiHttpService
@@ -10,24 +13,7 @@ import com.aivisionapp.uhai.network.GeminiInlineData
 import com.aivisionapp.uhai.network.GeminiPart
 import org.json.JSONObject
 
-data class BoundingBox2D(
-    val top: Int,
-    val left: Int,
-    val bottom: Int,
-    val right: Int
-)
 
-data class AnimalDetectionItem(
-    val species: String,
-    val breed: String,
-    val count: Int,
-    val confidence: Double,
-    val box2d: List<BoundingBox2D>
-)
-
-data class AnimalDetectionResult(
-    val detections: List<AnimalDetectionItem>
-)
 
 interface GeminiHttpRepository {
     suspend fun generateText(
@@ -130,7 +116,7 @@ class NetworkGeminiHttpRepository(
 
     private fun parseBoundingBoxes(obj: JSONObject): List<BoundingBox2D> {
         val boxes = mutableListOf<BoundingBox2D>()
-        val boxArray = obj.optJSONArray("box_2d")
+        val boxArray = obj.optJSONArray("box_2d_list")
 
         if (boxArray != null) {
             for (j in 0 until boxArray.length()) {
@@ -145,7 +131,7 @@ class NetworkGeminiHttpRepository(
                 )
             }
         } else {
-            obj.optJSONObject("box_2d")?.let { singleBox ->
+            obj.optJSONObject("box_2d_list")?.let { singleBox ->
                 boxes.add(
                     BoundingBox2D(
                         top = singleBox.optInt("top", 0),
@@ -189,7 +175,7 @@ class NetworkGeminiHttpRepository(
                             breed = obj.optString("breed", "Unknown"),
                             count = obj.optInt("count", 0),
                             confidence = obj.optDouble("confidence", 0.0),
-                            box2d = boxes
+                            box2dList = boxes
                         )
                     )
                 }

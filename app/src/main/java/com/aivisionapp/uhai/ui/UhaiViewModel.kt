@@ -11,11 +11,12 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.aivisionapp.uhai.UhaiApplication
 import com.aivisionapp.uhai.config.AppConfig
-import com.aivisionapp.uhai.data.AnimalDetectionResult
 import com.aivisionapp.uhai.data.GeminiHttpRepository
 import com.aivisionapp.uhai.data.local.SettingsDataStore
 import com.aivisionapp.uhai.data.local.SettingsKeys
 import com.aivisionapp.uhai.data.resolveErrorMessage
+import com.aivisionapp.uhai.gemini.AnimalDetectionItem
+import com.aivisionapp.uhai.gemini.AnimalDetectionResult
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -35,9 +36,9 @@ sealed interface CameraUiState {
     data class Detecting(val bitmap: Bitmap) : CameraUiState
     data class Detected(
         val bitmap: Bitmap,
-        //val detections: List<DetectionResult> = emptyList()
+        val detections: List<AnimalDetectionItem> = emptyList()
     ) : CameraUiState
-    data class Error(  // there are two error cases : phpoto capture error (no bitmap),  detecint error
+    data class Error(  // there are two error cases : phpoto capture error (no bitmap),  detected error
         val bitmap: Bitmap?,  // only exist when state is Detected
     ) : CameraUiState
 }
@@ -94,19 +95,17 @@ class UhaiViewModel(
     }
 
     // ########## AI object detection (by Gemini) call ##########
-    fun callGeminiHttpForDetect(geminiPrompt: String, bm: Bitmap?)
+    fun callGeminiHttpForDetect(geminiPrompt: String)
     {
         val currentState = _cameraUiState.value
 
         if (currentState !is CameraUiState.Captured) return
 
-        //val currentBitmap = currentState.bitmap
-        val currentBitmap = bm!!
+        val currentBitmap = currentState.bitmap
 
         _cameraUiState.value = CameraUiState.Detecting(currentBitmap)  // show circle progress
 
         viewModelScope.launch {
-
             try {
                 val currentSettings = settingsDataStore.settingsFlow.first()
                 val geminiApiKey = if (currentSettings.geminiApiKey.isNotBlank())
@@ -124,14 +123,15 @@ class UhaiViewModel(
 
                 Log.d("AnimalResult", animalDetectionResult.toString())
 
-                _cameraUiState.value = CameraUiState.Detected(  // uiState must be changed by main thread
-                    bitmap = currentBitmap
-                    //detections = finalDetections
+                _cameraUiState.value = CameraUiState.Detected(
+                    bitmap = currentBitmap,
+                    detections = animalDetectionResult.detections
                 )
 
                 //Log.d("Gemini call success result", parsedReply)
             } catch (e: Exception) {
                 //Log.e("Gemini call Error", resolveErrorMessage(e), e)
+                setErrorState(currentBitmap)
                 _apiErrorMessage.value = resolveErrorMessage(e)
             }
         }
