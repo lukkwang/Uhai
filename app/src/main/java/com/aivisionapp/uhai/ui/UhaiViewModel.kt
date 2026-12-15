@@ -38,8 +38,8 @@ sealed interface CameraUiState {
         val bitmap: Bitmap,
         val detections: List<AnimalDetectionItem> = emptyList()
     ) : CameraUiState
-    data class Error(  // there are two error cases : phpoto capture error (no bitmap),  detected error
-        val bitmap: Bitmap?,  // only exist when state is Detected
+    data class Error(  // phpoto capture error (no bitmap)
+        val bitmap: Bitmap?,
     ) : CameraUiState
 }
 
@@ -131,7 +131,6 @@ class UhaiViewModel(
                 //Log.d("Gemini call success result", parsedReply)
             } catch (e: Exception) {
                 //Log.e("Gemini call Error", resolveErrorMessage(e), e)
-                setErrorState(currentBitmap)
                 _apiErrorMessage.value = resolveErrorMessage(e)
             }
         }
