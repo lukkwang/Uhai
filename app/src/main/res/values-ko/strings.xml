@@ -36,6 +36,17 @@
     <!-- permission -->
     <string name="permission_camera">카메라 권한이 필요합니다.</string>
 
-    <!-- error -->
+    <!-- camera error -->
     <string name="error_camera_phpto_capture">카메라 사진 촬영중에 에러가 발생하였습니다.</string>
+    <!-- gemini http api call error -->
+    <string name="error_gemini_http_api_key">API 키가 유효하지 않거나 만료되었습니다. 설정에서 API 키를 확인해 주세요.</string>
+    <string name="error_gemini_http_req_format">요청 형식을 확인해 주세요.</string>
+    <string name="error_gemini_http_invalid_req">잘못된 요청입니다. 입력 값이나 요청 형식을 확인해 주세요.</string>
+    <string name="error_gemini_http_auth_fail">인증에 실패했습니다. API 키나 접근 권한을 확인해 주세요.</string>
+    <string name="error_gemini_http_api_lismit_exceed">요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="error_gemini_http_temp_server_error">일시적인 서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.</string>
+    <string name="error_gemini_http_while_process_req">요청을 처리하는 동안 오류가 발생했습니다.</string>
+    <string name="error_gemini_http_network_connection">네트워크 연결을 확인한 후 다시 시도해 주세요.</string>
+    <string name="error_gemini_http_unexpected_error">예기치 못한 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.</string>
+
 </resources>

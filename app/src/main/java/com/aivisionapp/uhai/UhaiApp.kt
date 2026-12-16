@@ -83,7 +83,7 @@ fun UhaiApp(
     uhaiViewModel: UhaiViewModel = viewModel(factory = UhaiViewModel.Factory)
 ) {
     val cameraUiState by uhaiViewModel.cameraUiState.collectAsState()
-    val apiErrorMessage by uhaiViewModel.apiErrorMessage.collectAsState()
+    val apiErrorMessageResId by uhaiViewModel.apiErrorMessageResId.collectAsState()
 
     val context: Context = LocalContext.current
 
@@ -104,7 +104,7 @@ fun UhaiApp(
         onNewGeminiApiKeyConfirm = { newGeminiApiKey ->
             uhaiViewModel.setGeminiApiKey(newGeminiApiKey)
         },
-        apiErrorMessage = apiErrorMessage,
+        apiErrorMessage = apiErrorMessageResId?.let { stringResource(it) },
         onDismissApiErrorAlertDialog = { uhaiViewModel.dismissApiErrorAlertDialog() }
     )
 }

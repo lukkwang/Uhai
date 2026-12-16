@@ -38,5 +38,14 @@ Analyze the input image to detect animals and output the result strictly in the 
     <!-- camera error -->
     <string name="error_camera_phpto_capture">An error occurred while taking a photo.</string>
     <!-- gemini http api call error -->
+    <string name="error_gemini_http_api_key">Invalid or expired API key. Please check your API key in settings.</string>
+    <string name="error_gemini_http_req_format">Please check the request format.</string>
+    <string name="error_gemini_http_invalid_req">Invalid request. Please check your input or request format.</string>
+    <string name="error_gemini_http_auth_fail">Authentication failed. Please check your API key or access permissions.</string>
+    <string name="error_gemini_http_api_lismit_exceed">Rate limit exceeded. Please try again later.</string>
+    <string name="error_gemini_http_temp_server_error">Temporary server error occurred. Please try again later.</string>
+    <string name="error_gemini_http_while_process_req">An error occurred while processing the request.</string>
+    <string name="error_gemini_http_network_connection">Please check your network connection and try again.</string>
+    <string name="error_gemini_http_unexpected_error">An unexpected error occurred. Please try again later.</string>
 
 </resources>

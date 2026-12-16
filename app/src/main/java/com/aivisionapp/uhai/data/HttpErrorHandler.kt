@@ -1,6 +1,7 @@
 package com.aivisionapp.uhai.data
 
 import android.util.Log
+import com.aivisionapp.uhai.R
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -41,7 +42,7 @@ private val errorJson = Json {
 fun resolveErrorMessage(
     throwable: Throwable,
     tag: String = "HttpErrorHandler"
-): String {
+): Int {
     if (throwable is HttpException) {
         val code = throwable.code()
         // Read errorBody() once so it can be logged and parsed safely.
@@ -62,28 +63,28 @@ fun resolveErrorMessage(
 
         // Check API key issues before generic HTTP status mapping.
         if (isApiKeyError(combinedText)) {
-            return "Invalid or expired API key. Please check your API key in settings."
+            return R.string.error_camera_phpto_capture
         }
 
         return when (code) {
             400 -> extracted.message
                 ?.takeIf { it.isNotBlank() }
-                ?.let { "Please check the request format. ($it)" }
-                ?: "Invalid request. Please check your input or request format."
-            401, 403 -> "Authentication failed. Please check your API key or access permissions."
-            429 -> "Rate limit exceeded. Please try again later."
-            in 500..599 -> "Temporary server error occurred. Please try again later."
-            else -> "An error occurred while processing the request. (HTTP $code)"
+                ?.let { R.string.error_gemini_http_req_format }
+                ?: R.string.error_gemini_http_invalid_req
+            401, 403 -> R.string.error_gemini_http_auth_fail
+            429 -> R.string.error_gemini_http_api_lismit_exceed
+            in 500..599 -> R.string.error_gemini_http_temp_server_error
+            else -> R.string.error_gemini_http_while_process_req
         }
     }
 
     if (throwable is IOException) {
         Log.e(tag, "Network error", throwable)
-        return "Please check your network connection and try again."
+        return R.string.error_gemini_http_network_connection
     }
 
     Log.e(tag, "Unexpected error", throwable)
-    return "An unexpected error occurred. Please try again later."
+    return R.string.error_gemini_http_unexpected_error
 }
 
 // Holds normalized fields extracted from a raw JSON error body.

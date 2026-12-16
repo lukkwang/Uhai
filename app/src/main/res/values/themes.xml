@@ -2,4 +2,11 @@
 <resources>
 
     <style name="Theme.Uhai" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- splash (app start screen)-->
+<!--    <style name="Theme.Uhai.Starting" parent="Theme.SplashScreen">-->
+<!--        <item name="windowSplashScreenBackground">@color/black</item>-->
+<!--        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher</item>-->
+<!--        <item name="postSplashScreenTheme">@style/Theme.Uhai</item>-->
+<!--    </style>-->
 </resources>

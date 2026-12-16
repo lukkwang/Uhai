@@ -1,7 +1,6 @@
 package com.aivisionapp.uhai.ui
 
 import android.graphics.Bitmap
-import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -52,8 +51,8 @@ class UhaiViewModel(
     private val _cameraUiState = MutableStateFlow<com.aivisionapp.uhai.ui.CameraUiState>(com.aivisionapp.uhai.ui.CameraUiState.Preview)
     val cameraUiState: StateFlow<com.aivisionapp.uhai.ui.CameraUiState> = _cameraUiState.asStateFlow()
 
-    private val _apiErrorMessage = MutableStateFlow<String?>(null)
-    val apiErrorMessage: StateFlow<String?> = _apiErrorMessage.asStateFlow()
+    private val _apiErrorMessageResId = MutableStateFlow<Int?>(null)
+    val apiErrorMessageResId: StateFlow<Int?> = _apiErrorMessageResId.asStateFlow()
 
     // ########## camera ##########
     fun setCapturingState() {
@@ -121,7 +120,7 @@ class UhaiViewModel(
                     model = AppConfig.gemini_http_call_model_name
                 )
 
-                Log.d("AnimalResult", animalDetectionResult.toString())
+                //Log.d("AnimalResult", animalDetectionResult.toString())
 
                 _cameraUiState.value = CameraUiState.Detected(
                     bitmap = currentBitmap,
@@ -131,13 +130,13 @@ class UhaiViewModel(
                 //Log.d("Gemini call success result", parsedReply)
             } catch (e: Exception) {
                 //Log.e("Gemini call Error", resolveErrorMessage(e), e)
-                _apiErrorMessage.value = resolveErrorMessage(e)
+                _apiErrorMessageResId.value = resolveErrorMessage(e)
             }
         }
     }
 
     fun dismissApiErrorAlertDialog() {
-        _apiErrorMessage.value = null
+        _apiErrorMessageResId.value = null
 
         val currentBitmap = when (val current = _cameraUiState.value) {
             is CameraUiState.Captured -> current.bitmap

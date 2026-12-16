@@ -19,6 +19,8 @@ object AppConfig {
     const val READ_TIMEOUT = 30L
     const val WRITE_TIMEOUT = 30L
 
+    // Gemini Http API
+    const val gemini_http_url = "https://generativelanguage.googleapis.com/"
     //const val gemini_http_call_model_name = "gemini-4-hydrogen"
     //const val gemini_http_call_model_name = "gemini-3.8-flash"
     const val gemini_http_call_model_name = "gemini-3.5-flash-lite"

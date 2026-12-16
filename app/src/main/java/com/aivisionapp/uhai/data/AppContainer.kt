@@ -17,7 +17,7 @@ interface AppContainer
 
 
 class DefaultAppContainer : AppContainer {
-    private val baseUrl = "https://generativelanguage.googleapis.com/"
+    private val baseUrl = AppConfig.gemini_http_url
 
     private val json = Json {
         ignoreUnknownKeys = true
