@@ -63,7 +63,7 @@ fun resolveErrorMessage(
 
         // Check API key issues before generic HTTP status mapping.
         if (isApiKeyError(combinedText)) {
-            return R.string.error_camera_phpto_capture
+            return R.string.error_gemini_http_api_key
         }
 
         return when (code) {
