@@ -14,7 +14,7 @@
     <string name="grid_header_species">종</string>
     <string name="grid_header_breed">품종</string>
     <string name="grid_header_count">Count</string>
-    <string name="grid_no_object_found">인식된 객체가 없습니다</string>
+    <string name="grid_no_animal_detect">인식된 동물이 없습니다</string>
 
     <!-- dialog -->
     <string name="dialog_settings">설정</string>

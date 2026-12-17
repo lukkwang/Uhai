@@ -603,7 +603,7 @@ fun gridArea(
                         .padding(vertical = 20.dp),
                     contentAlignment = Alignment.TopCenter
                 ) {
-                    Text(text = if (cameraUiState is CameraUiState.Detected) stringResource(R.string.grid_no_object_found) else "")
+                    Text(text = if (cameraUiState is CameraUiState.Detected) stringResource(R.string.grid_no_animal_detect) else "")
                 }
             }
         }

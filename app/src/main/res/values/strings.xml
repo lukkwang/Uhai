@@ -13,7 +13,7 @@
     <string name="grid_header_species">Species</string>
     <string name="grid_header_breed">Breed</string>
     <string name="grid_header_count">Count</string>
-    <string name="grid_no_object_found">No objects found</string>
+    <string name="grid_no_animal_detect">No animals detected</string>
 
     <!-- dialog -->
     <string name="dialog_settings">Settings</string>
