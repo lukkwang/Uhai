@@ -2,7 +2,11 @@ package com.aivisionapp.uhai
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Log
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.SurfaceRequest
@@ -32,8 +36,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -74,8 +77,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
 import com.aivisionapp.uhai.config.AppConfig
 import com.aivisionapp.uhai.gemini.AnimalDetectionItem
-import com.aivisionapp.uhai.ui.dialog.AlertDialog
+import com.aivisionapp.uhai.ui.dialog.AlertConfirmDialog
 import com.aivisionapp.uhai.ui.dialog.GeminiApiKeyDialog
+import com.aivisionapp.uhai.utils.loadBitmapFromUri
 
 
 @Composable
@@ -91,16 +95,11 @@ fun UhaiApp(
         cameraUiState = cameraUiState,
         onImageCapturing = { uhaiViewModel.setCapturingState() },
         onImageCaptured = { bitMap -> uhaiViewModel.setCapturedState(bitMap) },
+        onImageLoadError = { uhaiViewModel.setImageLoadErrorState() },
         onResetClick = { uhaiViewModel.resetToPreview() },
         onCallDetection = { uhaiViewModel.callGeminiHttpForDetect(AppConfig.getGeminiHttpPrompt(context)) },
-        onErrorCameraPhotoCapture = { uhaiViewModel.setErrorState(null) },
-        onErrorPopClose = { bitMap: Bitmap? ->
-            if (bitMap != null) {
-                uhaiViewModel.setCapturedState(bitMap)
-            } else {
-                uhaiViewModel.resetToPreview()
-            }
-        },
+        onErrorCameraPhotoCapture = { uhaiViewModel.setCaptureErrorState(null) },
+        onErrorPopClose = { uhaiViewModel.resetToPreview() },
         onNewGeminiApiKeyConfirm = { newGeminiApiKey ->
             uhaiViewModel.setGeminiApiKey(newGeminiApiKey)
         },
@@ -116,10 +115,11 @@ fun UhaiAppContent(
     cameraUiState: CameraUiState,
     onImageCapturing: () -> Unit = {},
     onImageCaptured: (Bitmap) -> Unit = {},
+    onImageLoadError: () -> Unit = {},
     onResetClick: () -> Unit = {},
     onCallDetection: () -> Unit = {},
     onErrorCameraPhotoCapture: () -> Unit = {},
-    onErrorPopClose: (Bitmap?) -> Unit = {},
+    onErrorPopClose: () -> Unit = {},
     onNewGeminiApiKeyConfirm: (String) -> Unit = {},
     apiErrorMessage: String? = null,
     onDismissApiErrorAlertDialog: () -> Unit = {}
@@ -148,6 +148,7 @@ fun UhaiAppContent(
             cameraUiState = cameraUiState,
             onImageCapturing = onImageCapturing,
             onImageCaptured = onImageCaptured,
+            onImageLoadError = onImageLoadError,
             onResetClick = onResetClick,
             onCallDetection = onCallDetection,
             onErrorCameraPhotoCapture = onErrorCameraPhotoCapture,
@@ -168,9 +169,10 @@ fun UhaiAppContent(
         }
 
         if (apiErrorMessage != null) {
-            AlertDialog(
+            AlertConfirmDialog(
                 message = apiErrorMessage,
-                onDismiss = onDismissApiErrorAlertDialog
+                onDismiss = onDismissApiErrorAlertDialog,
+                confirmText = stringResource(R.string.btn_close)
             )
         }
     }
@@ -182,10 +184,11 @@ fun UhaiAppLayout(
     cameraUiState: CameraUiState,
     onImageCapturing: () -> Unit,
     onImageCaptured: (Bitmap) -> Unit,
+    onImageLoadError: () -> Unit,
     onResetClick: () -> Unit,
     onCallDetection: () -> Unit,
     onErrorCameraPhotoCapture: () -> Unit,
-    onErrorPopClose: (Bitmap?) -> Unit,
+    onErrorPopClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val cameraState = rememberCameraState()
@@ -231,6 +234,7 @@ fun UhaiAppLayout(
                     cameraState = cameraState,
                     onImageCapturing = onImageCapturing,
                     onImageCaptured = onImageCaptured,
+                    onImageLoadError = onImageLoadError,
                     onResetClick = onResetClick,
                     onErrorCameraPhotoCapture = onErrorCameraPhotoCapture,
                     onCallDetection = onCallDetection,
@@ -249,20 +253,10 @@ fun UhaiAppLayout(
         }
 
         if (cameraUiState is CameraUiState.Error) {
-            AlertDialog(
-                onDismissRequest = {
-                    onErrorPopClose(cameraUiState.bitmap)
-                },
-                text = {
-                    Text(stringResource(R.string.error_camera_phpto_capture))
-                },
-                confirmButton = {
-                    Button(onClick = {
-                        onErrorPopClose(cameraUiState.bitmap)
-                    }) {
-                        Text(stringResource(R.string.btn_close))
-                    }
-                }
+            AlertConfirmDialog(
+                message = stringResource(R.string.error_camera_phpto_capture),
+                onDismiss = onErrorPopClose,
+                confirmText = stringResource(R.string.btn_close)
             )
         }
     }  // Box(modifier = modifier.fillMaxSize())
@@ -337,7 +331,6 @@ fun cameraArea(
         is CameraUiState.Detected -> {
             val bitmap = when (cameraUiState) {
                 is CameraUiState.Captured -> cameraUiState.bitmap
-                is CameraUiState.Error -> cameraUiState.bitmap
                 is CameraUiState.Detecting -> cameraUiState.bitmap
                 is CameraUiState.Detected -> cameraUiState.bitmap
                 else -> null
@@ -416,11 +409,28 @@ fun toolBarArea(
     cameraState: CameraState,
     onImageCapturing: () -> Unit,
     onImageCaptured: (Bitmap) -> Unit,
+    onImageLoadError: () -> Unit,
     onResetClick: () -> Unit,
     onErrorCameraPhotoCapture: () -> Unit,
     onCallDetection: () -> Unit
 ) {
+    val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            coroutineScope.launch {
+                val bitmap = loadBitmapFromUri(context, uri)
+                if (bitmap != null) {
+                    onImageCaptured(bitmap)
+                } else {
+                    onImageLoadError()
+                }
+            }
+        }
+    }
 
     // close button
     IconButton(
@@ -430,6 +440,21 @@ fun toolBarArea(
         Icon(
             imageVector = Icons.Default.Close,
             contentDescription = stringResource(R.string.btn_close)
+        )
+    }
+
+    // image file load button
+    IconButton(
+        onClick = {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        },
+        enabled = cameraUiState is CameraUiState.Preview
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.FileOpen,
+            contentDescription = stringResource(R.string.btn_select_photo_file)
         )
     }
 

@@ -3,8 +3,9 @@
     <string name="app_name">Uhai</string>
 
     <!-- button -->
-    <string name="btn_take_photo">사진 촬영</string>
     <string name="btn_close">닫기</string>
+    <string name="btn_take_photo">사진 촬영</string>
+    <string name="btn_select_photo_file">사진 파일 선택</string>
     <string name="btn_object_detection">AI 객체 인식</string>
     <string name="btn_settings">환경설정</string>
     <string name="btn_ok">확인</string>
@@ -38,6 +39,8 @@
 
     <!-- camera error -->
     <string name="error_camera_phpto_capture">카메라 사진 촬영중에 에러가 발생하였습니다.</string>
+    <!-- photo file loading error -->
+    <string name="error_photo_file_load">사진 파일을 로딩하는데 실패하였습니다.</string>
     <!-- gemini http api call error -->
     <string name="error_gemini_http_api_key">API 키가 유효하지 않거나 만료되었습니다. 설정에서 API 키를 확인해 주세요.</string>
     <string name="error_gemini_http_req_format">요청 형식을 확인해 주세요.</string>

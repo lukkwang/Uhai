@@ -4,6 +4,7 @@
     <!-- button -->
     <string name="btn_close">Close</string>
     <string name="btn_take_photo">Take photo</string>
+    <string name="btn_select_photo_file">Select photo file</string>
     <string name="btn_object_detection">AI object detection</string>
     <string name="btn_settings">Settings</string>
     <string name="btn_ok">Ok</string>
@@ -37,6 +38,8 @@ Analyze the input image to detect animals and output the result strictly in the 
 
     <!-- camera error -->
     <string name="error_camera_phpto_capture">An error occurred while taking a photo.</string>
+    <!-- photo file loading error -->
+    <string name="error_photo_file_load">An error occurred while loading a photo file.</string>
     <!-- gemini http api call error -->
     <string name="error_gemini_http_api_key">Invalid or expired API key. Please check your API key in settings.</string>
     <string name="error_gemini_http_req_format">Please check the request format.</string>

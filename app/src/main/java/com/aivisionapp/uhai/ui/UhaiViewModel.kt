@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.AP
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.aivisionapp.uhai.R
 import com.aivisionapp.uhai.UhaiApplication
 import com.aivisionapp.uhai.config.AppConfig
 import com.aivisionapp.uhai.data.GeminiHttpRepository
@@ -37,8 +38,8 @@ sealed interface CameraUiState {
         val bitmap: Bitmap,
         val detections: List<AnimalDetectionItem> = emptyList()
     ) : CameraUiState
-    data class Error(  // phpoto capture error (no bitmap)
-        val bitmap: Bitmap?,
+    data class Error(  // there are two errors : phpoto capture error, photo file loading error
+        val errorMessageResId: Int  // Error Message Resource ID
     ) : CameraUiState
 }
 
@@ -69,9 +70,15 @@ class UhaiViewModel(
         _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Preview
     }
 
-    fun setErrorState(bitmap: Bitmap?) {
+    fun setCaptureErrorState(bitmap: Bitmap?) {
         _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Error(
-            bitmap = bitmap
+            errorMessageResId = R.string.error_camera_phpto_capture
+        )
+    }
+
+    fun setImageLoadErrorState() {
+        _cameraUiState.value = com.aivisionapp.uhai.ui.CameraUiState.Error(
+            errorMessageResId = R.string.error_photo_file_load
         )
     }
 
@@ -142,7 +149,6 @@ class UhaiViewModel(
             is CameraUiState.Captured -> current.bitmap
             is CameraUiState.Detecting -> current.bitmap
             is CameraUiState.Detected -> current.bitmap
-            is CameraUiState.Error -> current.bitmap
             else -> null
         }
 
@@ -160,34 +166,6 @@ class UhaiViewModel(
 //            _cameraUiState.value = CameraUiState.Preview
 //    }
 
-
-    // when user click the AI object detection button
-//    fun runObjectDetection() {
-//        val currentState = _cameraUiState.value
-//
-//        if (currentState !is com.aivisionapp.kitu.ui.CameraUiState.Captured) return
-//
-//        val currentBitmap = currentState.bitmap
-//
-//        _cameraUiState.value = com.aivisionapp.kitu.ui.CameraUiState.Detecting(currentBitmap)  // show circle progress
-//
-//        viewModelScope.launch {
-//            try {
-//                val finalDetections = yoloDetector.detect(currentBitmap)
-//
-//                _cameraUiState.value = com.aivisionapp.kitu.ui.CameraUiState.Detected(  // uiState must be changed by main thread
-//                    bitmap = currentBitmap,
-//                    detections = finalDetections
-//                )
-//
-//                //Log.d("YOLO", "Object detection completed. Detected items: ${finalDetections.size}")
-//            } catch (e: Exception) {
-//                setErrorState(currentBitmap)
-//
-//                Log.e("YOLO", "object detection failed", e)
-//            }
-//        }
-//    }
 
 
     companion object {

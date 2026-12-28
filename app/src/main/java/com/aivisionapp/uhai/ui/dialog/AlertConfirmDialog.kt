@@ -8,7 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.aivisionapp.uhai.R
 
 @Composable
-fun AlertDialog(
+fun AlertConfirmDialog(
     message: String?,
     onDismiss: () -> Unit,
     title: String = "",
